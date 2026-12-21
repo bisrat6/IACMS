@@ -30,7 +30,6 @@ export const TOPICS = {
   WORKFLOW_STATE_CHANGED: 'workflow.state.changed',
   WORKFLOW_PUBLISHED: 'workflow.published',
   WORKFLOW_ARCHIVED: 'workflow.archived',
-  CASE_TRANSITIONED: 'case.transitioned',
   REFERRAL_CREATED: 'referral.created',
   REFERRAL_ACCEPTED: 'referral.accepted',
   REFERRAL_REJECTED: 'referral.rejected',

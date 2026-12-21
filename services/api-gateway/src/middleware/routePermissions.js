@@ -44,11 +44,6 @@ export const ROUTE_PERMISSIONS = {
   'GET:/dashboard/tasks': 'cases:read',
   'GET:/dashboard/reports': 'cases:read',
 
-  // Agency chat (auth-service)
-  'GET:/chat/colleagues': 'cases:read',
-  'GET:/chat/messages': 'cases:read',
-  'POST:/chat/messages': 'cases:read',
-
   // Assignments (case-service mounts /assignments)
   'GET:/assignments': 'cases:read',
   'POST:/assignments': 'cases:assign',

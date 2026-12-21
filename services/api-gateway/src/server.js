@@ -142,7 +142,63 @@ async function startServer() {
 
   // IAM events (signed by IAM, no token): directory and agency registry updates.
   if (directorySync) {
-    app.use('/api/v1/iam/webhooks', createIamWebhookRouter({ secrets: webhookSecrets, sync: directorySync, db: prisma }));
+    const onRoleDeleted = async ({ organizationId, roleId, key }) => {
+      if (!organizationId || !key) return;
+      const impacted = await prisma.workflow.findMany({
+        where: {
+          tenantId: organizationId,
+          OR: [
+            { steps: { some: { allowedRoles: { has: key } } } },
+            { transitions: { some: { allowedRoles: { has: key } } } },
+          ],
+        },
+        select: {
+          id: true,
+          key: true,
+          name: true,
+          version: true,
+          status: true,
+          steps: { where: { allowedRoles: { has: key } }, select: { id: true, key: true, name: true } },
+          transitions: { where: { allowedRoles: { has: key } }, select: { id: true, name: true } },
+        },
+      });
+      if (impacted.length === 0) return;
+      logger.warn('IAM role deleted while still referenced by workflows', {
+        organizationId,
+        roleId,
+        roleKey: key,
+        workflowCount: impacted.length,
+        workflows: impacted.map((w) => ({ id: w.id, key: w.key, version: w.version, status: w.status })),
+      });
+      await prisma.auditOutbox.create({
+        data: {
+          tenantId: organizationId,
+          payload: {
+            tenantId: organizationId,
+            entityType: 'workflow',
+            entityId: impacted[0].id,
+            action: 'workflow.role_deleted_impact',
+            userId: null,
+            oldValues: { roleId: roleId ?? null, roleKey: key },
+            newValues: null,
+            metadata: {
+              roleKey: key,
+              roleId: roleId ?? null,
+              impactedWorkflows: impacted.map((w) => ({
+                id: w.id,
+                key: w.key,
+                name: w.name,
+                version: w.version,
+                status: w.status,
+                stepIds: w.steps.map((s) => s.id),
+                transitionIds: w.transitions.map((t) => t.id),
+              })),
+            },
+          },
+        },
+      });
+    };
+    app.use('/api/v1/iam/webhooks', createIamWebhookRouter({ secrets: webhookSecrets, sync: directorySync, db: prisma, onRoleDeleted }));
   }
 
   // Agency logos are public branding (shown before sign-in).

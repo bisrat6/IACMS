@@ -30,7 +30,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # Redis — api-gateway: sessions (connect-redis), RBAC cache, rate limiting
+  # Redis — api-gateway rate limiting, chat/notification pub-sub & presence, file-service cache
   redis:
     image: redis:7-alpine
     container_name: iacms-redis

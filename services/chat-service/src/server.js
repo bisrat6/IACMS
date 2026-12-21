@@ -7,6 +7,7 @@ import Logger from '../../../shared/common/logger.js';
 import { iamServiceAuth } from '../../../shared/iam/service.js';
 import { peopleInResponses, PERSON_FIELDS } from '../../../shared/iam/people.js';
 import prisma from './config/database.js';
+import { redis } from './config/redis.js';
 
 // Route imports
 import conversationRoutes from './modules/conversations/conversation.routes.js';
@@ -45,9 +46,28 @@ app.get('/health/live', (req, res) => {
   res.json({ status: 'alive' });
 });
 
-app.get('/health/ready', (req, res) => {
-  // TODO: Check DB and Redis connectivity
-  res.json({ status: 'ready' });
+app.get('/health/ready', async (req, res) => {
+  const checks = { database: 'ok', redis: 'ok' };
+  let healthy = true;
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+  } catch (err) {
+    healthy = false;
+    checks.database = 'error';
+    logger.warn('Readiness check failed: database', { error: err?.message });
+  }
+  try {
+    const pong = await Promise.race([
+      redis.ping(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2000)),
+    ]);
+    if (pong !== 'PONG') throw new Error(`Unexpected PING reply: ${pong}`);
+  } catch (err) {
+    healthy = false;
+    checks.redis = 'error';
+    logger.warn('Readiness check failed: redis', { error: err?.message });
+  }
+  res.status(healthy ? 200 : 503).json({ status: healthy ? 'ready' : 'not_ready', checks });
 });
 
 // Every request carries an IAM access token for the IACMS API; identity comes from the verified token only.

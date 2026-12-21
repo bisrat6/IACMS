@@ -38,12 +38,6 @@ generator clientGateway {
   binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
 
-generator clientIam {
-  provider      = "prisma-client-js"
-  output        = "../services/iam-service/src/generated/prisma"
-  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
-}
-
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
