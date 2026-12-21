@@ -1,5 +1,5 @@
 import { WebSocketServer } from 'ws';
-import { authenticateWsRequest, authenticateWsRequestAsync } from './ws.auth.js';
+import { authenticateWsRequestAsync } from './ws.auth.js';
 import * as presence from './presence.js';
 import * as pubsub from './pubsub.js';
 import * as registry from './connection.registry.js';

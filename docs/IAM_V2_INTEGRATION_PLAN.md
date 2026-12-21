@@ -133,9 +133,7 @@ progress, `[x]` done.
 - [x] WebSocket token, files refresh path, developer docs.
 
 ### P7 End to end
-- [ ] IAM + IACMS + client locally: sign in, pick an agency, create a case, move it through a role-gated
-      transition, upload a file, chat, a role change in the staff screen taking effect, a webhook updating the
-      directory.
+- [~] IAM + IACMS + client locally: live stack booted (`iam-backend` :3001, `api-gateway` :3000, all 6 downstream services, `iam-frontend` :5173, `Client-main` :5174, fresh `iacms_v2` DB + Redis). Automated P7 API/protocol/security checks pass 20/20 (discovery, JWKS, M2M `at+jwt`, directory sync, forged-header 401, unauth file download 401, staff M2M 403, all downstream service proxies 200, GraphQL `cases` 200, webhook HMAC 401/202, `chat-service` `/health/ready` 200 & `/ws` invalid-token 401, Vite proxies). Remaining: interactive browser click-through (PKCE sign-in, `member_select`, case transition, file upload/voice playback, live chat, staff role change taking effect).
 
 ## Progress log
 
@@ -161,3 +159,11 @@ progress, `[x]` done.
 - 2026-12-15: P6 done (Client-main `905c1da`): IAM-only sign-in (memory tokens, refresh, nonce, end-session), `/me`,
   staff and roles screens on the gateway's IAM-backed API, role keys in workflows, IAM-owned pages removed. Type check,
   20+3 tests and the Vite build pass. P7 (live end-to-end run) is next.
+- 2026-12-21: P7 live startup & API verification (`iacms_v2` DB migrated/seeded, old `iacms` v1 DB kept intact; IACMS
+  Operator org, API, web client, machine client & webhook bootstrapped in IAM dev DB). Found and fixed 3 runtime bugs:
+  (1) `chat-service/src/websocket/ws.server.js` imported removed `authenticateWsRequest` (fatal boot crash),
+  (2) `notification-service/src/server.js` did not load root `.env` (`IAM_ISSUER`/`IACMS_API_IDENTIFIER` missing),
+  (3) `api-gateway/src/iam/staff.routes.js` mounted `express.json(), peopleOnly` globally on `/api/v1`, blocking every
+  machine token from reaching `/cases`, `/workflows`, `/audit`, `/files`, etc. — scoped to `['/staff', '/roles', '/role-assignments']`.
+  All 20 live API/security/proxy checks pass; gateway (115/115) and chat-service (116/116) unit tests pass.
+  Interactive browser walkthrough remains open to close P7.

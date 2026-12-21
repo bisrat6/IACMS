@@ -38,7 +38,7 @@ const peopleOnly = (req, _res, next) => (req.user?.isMachine ? next(new HttpErro
 
 export function createStaffRouter({ iam, apiId, db = prisma, sync }) {
   const router = Router();
-  router.use(express.json(), peopleOnly);
+  router.use(['/staff', '/roles', '/role-assignments'], express.json(), peopleOnly);
 
   const org = (req) => `/orgs/${req.user.tenantId}/apis/${apiId}`;
   /** IAM call; `asUser` adds the caller's token so IAM decides with the caller's rights. */

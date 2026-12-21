@@ -1,5 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { errorHandler } from '../../../shared/middleware/errorHandler.js';
 import notificationRoutes from './routes/notification.routes.js';
 import Logger from '../../../shared/common/logger.js';
@@ -15,6 +17,8 @@ import {
   handleReferralRejected,
 } from './consumers/case-notification.consumer.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, '..', '..', '..', '.env') });
 dotenv.config();
 
 // Prevent KafkaJS retry overflows or other async errors from killing the process
