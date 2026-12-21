@@ -161,7 +161,7 @@ describe('/platform', () => {
     db.tenant.findMany.mockResolvedValue([{ id: A, name: 'Agency', code: 'AG', isActive: true, createdAt: new Date() }, { id: B, name: 'Other', code: 'OT', isActive: false, createdAt: new Date() }]);
     db.identityProjection.groupBy.mockResolvedValue([{ tenantId: A, _count: { subjectId: 5 } }, { tenantId: 'op-org', _count: { subjectId: 2 } }]);
     const res = await request(app(operator(), createPlatformRouter({ db, probeServices: async () => [{ key: 'iam', ok: true }] }))).get('/x/dashboard');
-    expect(res.body.data).toMatchObject({ totalTenants: 2, activeTenants: 1, inactiveTenantsCount: 1, totalUsersAcrossPlatform: 5, pendingOnboardingCount: 0, serviceHealth: [{ key: 'iam', ok: true }], tenantUserCounts: [{ name: 'AG', users: 5 }] });
+    expect(res.body.data).toMatchObject({ totalTenants: 2, activeTenants: 1, inactiveTenantsCount: 1, totalUsersAcrossPlatform: 5, pendingOnboardingCount: 0, serviceHealth: { up: 1, down: 0, total: 1, services: [{ key: 'iam', ok: true }] }, tenantUserCounts: [{ name: 'AG', users: 5 }] });
     expect(res.body.data.monthlyTrend).toHaveLength(6);
   });
 

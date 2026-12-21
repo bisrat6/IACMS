@@ -79,11 +79,14 @@ export function createPlatformRouter({ db = prisma, probeServices = async () => 
   });
 
   router.get('/dashboard', wrap(async (_req, res) => {
-    const [tenants, directory, serviceHealth] = await Promise.all([
+    const [tenants, directory, probes] = await Promise.all([
       db.tenant.findMany({ where: { code: { not: PLATFORM_TENANT_CODE } }, select: { id: true, name: true, code: true, isActive: true, createdAt: true }, orderBy: { createdAt: 'desc' } }),
       db.identityProjection.groupBy({ by: ['tenantId'], where: { isActive: true, deletedAt: null }, _count: { subjectId: true } }),
       probeServices(),
     ]);
+    const services = Array.isArray(probes) ? probes.map((p) => ({ key: p.key, ok: Boolean(p.ok) })) : [];
+    const up = services.filter((s) => s.ok).length;
+    const serviceHealth = { up, down: services.length - up, total: services.length, services };
     const byTenant = new Map(directory.map((d) => [d.tenantId, d._count.subjectId]));
     const operational = new Set(tenants.map((t) => t.id));
     const activeTenants = tenants.filter((t) => t.isActive).length;
