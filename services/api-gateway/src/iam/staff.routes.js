@@ -55,6 +55,18 @@ export function createStaffRouter({ iam, apiId, db = prisma, sync }) {
     const params = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== null && v !== ''));
     return params.size ? `?${params}` : '';
   };
+  /** Follows IAM cursor pagination (IAM caps `limit` at 100). */
+  async function allPages(req, path, params = {}, maxPages = 20) {
+    const items = [];
+    let cursor;
+    for (let i = 0; i < maxPages; i += 1) {
+      const page = await callIam(req, 'GET', `${path}${query({ ...params, limit: 100, cursor })}`);
+      if (Array.isArray(page?.items)) items.push(...page.items);
+      cursor = page?.nextCursor || null;
+      if (!cursor) break;
+    }
+    return { items, nextCursor: cursor ?? null };
+  }
   async function membershipOf(req, userId) {
     const page = await callIam(req, 'GET', `${org(req)}/members?userId=${encodeURIComponent(userId)}`);
     const m = page.items.find((x) => x.userId === userId);
@@ -129,7 +141,7 @@ export function createStaffRouter({ iam, apiId, db = prisma, sync }) {
 
   // ── Roles ──
   router.get('/roles', need('roles:read', 'workflows:read', 'workflows:create', 'workflows:update'), wrap(async (req, res) => {
-    res.json(await callIam(req, 'GET', `${org(req)}/roles${query({ limit: 200 })}`));
+    res.json(await allPages(req, `${org(req)}/roles`));
   }));
   router.get('/roles/catalog', need('roles:read'), wrap(async (req, res) => {
     res.json(await callIam(req, 'GET', `/apis/${apiId}/catalog`));
@@ -151,7 +163,7 @@ export function createStaffRouter({ iam, apiId, db = prisma, sync }) {
   router.get('/role-assignments', need('roles:read'), wrap(async (req, res) => {
     let membershipId;
     if (req.query.userId) membershipId = (await membershipOf(req, String(req.query.userId))).membershipId;
-    res.json(await callIam(req, 'GET', `${org(req)}/role-assignments${query({ membershipId, roleId: req.query.roleId, limit: 200 })}`));
+    res.json(await allPages(req, `${org(req)}/role-assignments`, { membershipId, roleId: req.query.roleId }));
   }));
   router.post('/role-assignments', need('roles:assign'), wrap(async (req, res) => {
     const { userId, roleId, expiresAt } = req.body ?? {};
