@@ -26,8 +26,9 @@ A **multi-tenant microservices** backend for managing cases across government or
 | Case Engine Service | 3003 | Cases, workflows, referrals, assignments, transitions |
 | Audit Service | 3006 | `audit.log` ingestion, trails, compliance CSV export |
 | Integration Service | 3007 | Webhooks, external integrations |
-| Notification Service | 3008 | Event-driven email notifications (Kafka consumer) |
+| Notification Service | 3008 | Event-driven email notifications (Kafka consumer) + Redis in-app notifications & Web Push |
 | File Service | 3009 | Uploads, chunked files, virus scan, thumbnails |
+| Chat Service | 3010 | Direct/group messaging, REST + WebSocket `/ws`, Redis pub/sub |
 
 Internal microservices are **not intended for direct public access**. In production, only the API gateway is published. The gateway forwards the caller's IAM access token, and every service verifies it again; no service trusts identity headers.
 
@@ -327,15 +328,18 @@ Published ports (dev compose — all bind on `0.0.0.0` on the host):
 | Service | Port |
 |---------|------|
 | API Gateway | 3000 |
-| IAM (Auth + RBAC) | 3001 |
 | Case Engine | 3003 |
 | Audit | 3006 |
 | Integration | 3007 |
 | Notification | 3008 |
 | File | 3009 |
+| Chat | 3010 |
 | Postgres | 5434 |
 | Redis | 6379 |
 | Kafka | 9092 |
+| MinIO (API / Console) | 9000 / 9001 |
+
+IAM v2 (`IACMS/iam-backend`) runs separately on port `3001`; see [docs/IAM_LOCAL_SETUP.md](docs/IAM_LOCAL_SETUP.md).
 
 The UI only needs the gateway (`3000`). In **production** (`docker-compose.prod.yml`), only the gateway is published on the host.
 
@@ -371,18 +375,16 @@ Allow inbound TCP on the ports you use (at least `3000` and `5173`).
 | `iacms-postgres` name conflict | `docker rm iacms-postgres` then re-run docker-compose |
 | Database auth failed | Check `DATABASE_URL` port is `5434` not `5432` |
 | Kafka not connecting | Wait ~30s after starting, Kafka takes time to initialize |
-| Session not persisting | Ensure `credentials: 'include'` in frontend fetch calls |
+| 401 on API calls | Verify the `Authorization: Bearer <token>` header holds a valid IAM v2 access token for `IACMS_API_IDENTIFIER` |
 | CORS error | Set `CORS_ORIGIN` to your frontend URL |
 
 ---
 
 ## Documentation
 
-All detailed technical documentation is in `docs/DOCUMENTATION.md`:
+Technical documentation lives in `docs/`:
 
-- Architecture deep-dive
-- Database schema (all 15 tables)
-- Session authentication internals
-- Kafka event streaming
-- Development setup guide
-- API reference
+- [docs/IAM_V2_INTEGRATION_PLAN.md](docs/IAM_V2_INTEGRATION_PLAN.md) — IAM v2 migration plan & P0–P7 status
+- [docs/IAM_LOCAL_SETUP.md](docs/IAM_LOCAL_SETUP.md) — running IACMS locally against IAM v2
+- [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) — architecture, Kafka event streaming & API reference
+- [docs/FMS_API.md](docs/FMS_API.md) — File Management Service API
